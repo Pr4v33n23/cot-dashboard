@@ -143,8 +143,8 @@
 			</p>
 			<div class="cta-row">
 				<a href="/" class="cta-primary">Open dashboard →</a>
-				<a href="/heatmap" class="cta-ghost">Sector heatmap</a>
-				<a href="/divergence" class="cta-ghost">Divergence scanner</a>
+				<a href="/scanner" class="cta-ghost">Factor scanner</a>
+				<a href="/research" class="cta-ghost">Research & evidence</a>
 			</div>
 		</div>
 	</section>
@@ -232,10 +232,10 @@
 			built in public · zero vendor spend · open-source data only
 		</div>
 		<div class="foot-r num">
-			<a href="/">/today</a>
+			<a href="/">/command-center</a>
 			<a href="/market/HG">/market/HG</a>
-			<a href="/heatmap">/heatmap</a>
-			<a href="/divergence">/divergence</a>
+			<a href="/scanner">/scanner</a>
+			<a href="/research">/research</a>
 		</div>
 	</footer>
 </div>

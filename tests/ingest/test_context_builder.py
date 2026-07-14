@@ -64,3 +64,18 @@ def test_context_serialisable():
 def test_sector_summary_present():
     ctx = build_context(_make_bundle_stub())
     assert isinstance(ctx["sector_summary"], dict)
+
+
+def test_williams_bias_in_context_when_present():
+    b = _make_bundle_stub()
+    b.bias_df = pd.DataFrame({
+        "symbol": ["CL"],
+        "wb_score": [62.5], "wb_label": ["strong bullish bias"],
+        "wb_confidence": [0.9],
+        **{f"wb_f{i}": [0.5] for i in range(1, 7)},
+    })
+    ctx = build_context(b)
+    cl = next(m for m in ctx["top_markets"] if m["symbol"] == "CL")
+    assert cl["williams_bias"]["score"] == 62.5
+    assert cl["williams_bias"]["label"] == "strong bullish bias"
+    assert set(cl["williams_bias"]["factors"]) == {f"f{i}" for i in range(1, 7)}

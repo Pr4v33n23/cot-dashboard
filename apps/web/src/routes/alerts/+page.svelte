@@ -16,6 +16,7 @@
 	let creating = $state(false);
 
 	const FIELDS = [
+		{ value: 'wb_score', label: 'Williams Bias Score' },
 		{ value: 'cot_index_comm', label: 'COT Index' },
 		{ value: 'n_zones', label: 'Active Zones' },
 		{ value: 'confluence_score', label: 'Confluence Score' },

@@ -1,10 +1,14 @@
-# COT Dashboard — `COT_LENS_v1`
+# COT Dashboard — `COT_LENS_v2`
 
-Positioning-intelligence dashboard for CME physicals, paired with a deterministic macro news correlator. No LLM commentary, no auto-signals. See [PLAN.md](PLAN.md) for the master design document and [PLAN_v1_archived.md](PLAN_v1_archived.md) + [research/findings.md](research/findings.md) for why the v1 signal-engine approach was archived.
+Quantitative Commitment-of-Traders intelligence dashboard built on the Larry Williams framework. Every market gets a deterministic **Williams Bias Score** (−100..+100) from six signed factors — commercial positioning (WILLCO + COT Index), smart/dumb-money spread, open-interest quality, seasonality, trend/regime, and positioning momentum — plus a confidence modifier aware of macro-event proximity. Factor weights come from a train/holdout validation study (see below). No auto-signals, no P&L claims: the score is positioning context with a factor-level audit trail.
+
+Design docs: [docs/superpowers/specs/2026-07-14-williams-quant-rework-design.md](docs/superpowers/specs/2026-07-14-williams-quant-rework-design.md) (v2 spec), [PLAN.md](PLAN.md) (v1 lens design), [research/findings.md](research/findings.md) (why mechanized COT signals were abandoned).
 
 ## Status
 
-**Phase 1 — zone engine + news correlator + data spine.** Phase 0 strategy validation was archived after a gate failure (best Sharpe 0.44, 0/23 markets qualifying). The pivot is documented in `findings.md`.
+**COT_LENS_v2 — Williams quantitative rework.** Six pages: Command Center (ranked bias table + event calendar), Market Deep-Dive (factor waterfall + bias history), Scanner, Macro & Regime, Research (validation evidence), Alerts. Chat analyst is a slide-over panel on every page.
+
+Factor weights were fit on 2010–2019 pooled ICs and graded untouched on the 2020+ holdout (`research/validate_williams.py` → `evidence.parquet`, rendered on the Research page). The trend/regime factor earned zero weight in-sample and is used only as a context gate — reported honestly, per the Phase 0 lesson.
 
 ## Phase 1 quickstart
 

@@ -23,6 +23,18 @@ def build_context(bundle: Any) -> dict:
     except Exception:
         _sector_map = {}
 
+    # Williams bias lookup — bias_df may be absent on older bundles
+    bias_lookup: dict[str, dict] = {}
+    bias_df = getattr(bundle, "bias_df", None)
+    if bias_df is not None and not bias_df.empty:
+        for _, brow in bias_df.iterrows():
+            bias_lookup[brow["symbol"]] = {
+                "score": round(float(brow["wb_score"]), 1),
+                "label": str(brow["wb_label"]),
+                "factors": {f"f{i}": round(float(brow.get(f"wb_f{i}", 0) or 0), 2)
+                            for i in range(1, 7)},
+            }
+
     top_markets: list[dict] = []
     if not bundle.today_df.empty:
         for _, row in bundle.today_df.iterrows():
@@ -42,6 +54,7 @@ def build_context(bundle: Any) -> dict:
                 "cot_index": round(float(row.get("cot_index_comm", 50) or 50), 1),
                 "confluence_score": round(confluence, 2),
                 "key_factors": list(synth.get("key_factors", [])[:3]),
+                **({"williams_bias": bias_lookup[sym]} if sym in bias_lookup else {}),
             })
         top_markets.sort(key=lambda x: x["confluence_score"], reverse=True)
         top_markets = top_markets[:_MAX_MARKETS]

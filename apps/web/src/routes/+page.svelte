@@ -259,8 +259,11 @@
 		overflow-x: auto;
 		padding: var(--sp-2) 0;
 		scrollbar-width: thin;
+		flex-shrink: 0;
+		min-height: 44px;
 	}
 	.event-chip {
+		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--sp-2);

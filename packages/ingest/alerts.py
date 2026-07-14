@@ -9,7 +9,7 @@ from typing import Literal
 ALERT_FILE = Path(__file__).resolve().parents[2] / "research" / "data" / "alerts.json"
 
 Condition = Literal["above", "below", "crosses_above", "crosses_below"]
-Field = Literal["cot_index_comm", "confluence_score", "n_zones", "comm_spec_divergence"]
+Field = Literal["cot_index_comm", "confluence_score", "n_zones", "comm_spec_divergence", "wb_score"]
 
 
 def _load() -> list[dict]:

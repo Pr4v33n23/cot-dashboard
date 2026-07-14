@@ -207,3 +207,13 @@ class TestBiasSummary:
         summary = williams.bias_summary(ann)
         assert set(summary["symbol"]) == {"AA", "BB"}
         assert {"wb_score", "wb_label", "wb_confidence"} <= set(summary.columns)
+
+
+class TestAlertsWbScore:
+    def test_wb_score_alert_fires(self, monkeypatch, tmp_path):
+        from ingest import alerts
+        monkeypatch.setattr(alerts, "ALERT_FILE", tmp_path / "alerts.json")
+        df = williams.annotate_williams(_frame(seed=3))
+        alerts.create_alert("GC", "wb_score", "above", -101)
+        triggered = alerts.check_alerts({"GC": df}, {})
+        assert triggered and triggered[0]["field"] == "wb_score"

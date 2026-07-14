@@ -7,18 +7,18 @@
 	import { createSpring } from '$engine/sim/spring';
 	import { onRender } from '$engine/scheduler';
 	import NewsReader from '$components/news/NewsReader.svelte';
+	import ChatPanel from '$components/chat/ChatPanel.svelte';
+	import { chatPanel } from '$state/chatPanel.svelte';
 	import favicon from '$lib/assets/favicon.svg';
 
 	let { children } = $props();
 
 	const routes = [
-		{ href: '/', label: 'Today', short: 'TD' },
-		{ href: '/heatmap', label: 'Heatmap', short: 'HM' },
+		{ href: '/', label: 'Command Center', short: 'CC' },
 		{ href: '/scanner', label: 'Scanner', short: 'SC' },
-		{ href: '/alerts', label: 'Alerts', short: '🔔' },
-		{ href: '/research', label: 'Research', short: 'RS' },
 		{ href: '/macro', label: 'Macro & Regime', short: 'MR' },
-		{ href: '/chat', label: 'Chat', short: '💬' },
+		{ href: '/research', label: 'Research', short: 'RS' },
+		{ href: '/alerts', label: 'Alerts', short: '🔔' }
 	];
 
 	const sectorGroups = $derived.by(() => {
@@ -160,7 +160,7 @@
 				{/if}
 			</button>
 			{#if !collapsed}
-				<div class="brand-sub">v1 · positioning intelligence</div>
+				<div class="brand-sub">v2 · williams framework</div>
 			{/if}
 		</header>
 
@@ -185,6 +185,12 @@
 					{/if}
 				</a>
 			{/each}
+			<button class="route chat-toggle" class:active={chatPanel.open} onclick={() => chatPanel.toggle()}>
+				<span class="route-glyph num">💬</span>
+				{#if !collapsed}
+					<span class="route-label">Chat</span>
+				{/if}
+			</button>
 		</nav>
 
 		<div class="section-label" class:hide={collapsed}>
@@ -253,6 +259,7 @@
 
 <!-- Global in-app news reader drawer (open via newsReader.openItem / openUrl) -->
 <NewsReader />
+<ChatPanel />
 
 <style>
 	.app {
@@ -350,6 +357,14 @@
 	.route:hover {
 		color: var(--ink);
 		background: var(--bg-hover);
+	}
+	.chat-toggle {
+		background: transparent;
+		border: none;
+		cursor: pointer;
+		font: inherit;
+		text-align: left;
+		width: 100%;
 	}
 	.route.active {
 		color: var(--ink);
