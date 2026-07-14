@@ -2,8 +2,10 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { api } from '$api/client';
-	import type { AnaloguesResponse, MarketDetail, NewsItem, SeasonalityResponse, ZoneKey } from '$api/types';
+	import type { AnaloguesResponse, BiasDetail, MarketDetail, NewsItem, SeasonalityResponse, ZoneKey } from '$api/types';
 	import { ZONE_NAMES } from '$api/types';
+	import BiasGauge from '$components/bias/BiasGauge.svelte';
+	import FactorWaterfall from '$components/bias/FactorWaterfall.svelte';
 	import Chart from '$components/chart/Chart.svelte';
 	import NewsRail from '$components/news/NewsRail.svelte';
 	import ZoneBadge from '$components/zone/ZoneBadge.svelte';
@@ -16,6 +18,7 @@
 	let news = $state<NewsItem[]>([]);
 	let analogues = $state<AnaloguesResponse | null>(null);
 	let seasonal = $state<SeasonalityResponse | null>(null);
+	let bias = $state<BiasDetail | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let range = $state<'1y' | '3y' | '5y' | 'max'>('3y');
@@ -41,6 +44,7 @@
 			news = n.items;
 			api.analogues(symbol).then((a) => { analogues = a; }).catch(() => {});
 			api.seasonality(symbol).then((s) => { seasonal = s; }).catch(() => {});
+			api.biasDetail(symbol).then((b) => { bias = b; }).catch(() => { bias = null; });
 		} catch (e) {
 			error = (e as Error).message;
 		} finally {
@@ -59,6 +63,22 @@
 		if (!lastBar) return [] as ZoneKey[];
 		return (['A1', 'A2', 'A3', 'A4', 'A5'] as const).filter((z) => lastBar[z]);
 	});
+
+	// bias history → inline SVG polyline (viewBox 600×80, y=40 is zero)
+	const biasPath = $derived.by(() => {
+		const pts = bias?.history ?? [];
+		if (pts.length < 2) return '';
+		const step = 600 / (pts.length - 1);
+		return pts
+			.map((p, i) => `${(i * step).toFixed(1)},${(40 - p.score * 0.4).toFixed(1)}`)
+			.join(' ');
+	});
+	const eventImminent = $derived(
+		bias?.next_event != null &&
+			bias.next_event.days_until != null &&
+			bias.next_event.days_until <= 3 &&
+			bias.next_event.impact === 'high'
+	);
 </script>
 
 <svelte:head>
@@ -103,6 +123,12 @@
 			</div>
 
 			<div class="stats">
+				{#if bias}
+					<div class="stat bias-stat">
+						<div class="stat-label">williams bias</div>
+						<BiasGauge score={bias.score} label={bias.label} confidence={bias.confidence} size="lg" />
+					</div>
+				{/if}
 				{#if lastBar}
 					<div class="stat">
 						<div class="stat-label">last close</div>
@@ -135,7 +161,6 @@
 					<ZoneBadge zone={z} magnitude={0.8} />
 					<span class="zb-text">{ZONE_NAMES[z]}</span>
 				{/each}
-				<a href={`/intelligence?sym=${symbol}`} class="ai-link num">✦ AI Analysis</a>
 				<button class="export-btn" onclick={() => window.print()} title="Export as PDF"
 					>⬇ Export PDF</button
 				>
@@ -164,6 +189,21 @@
 			<div class="chart-col">
 				<Chart bars={detail.bars} {news} height={560} />
 				<ZoneTimeline bars={detail.bars} />
+				{#if biasPath}
+					<section class="bias-history">
+						<div class="section-label">Williams Bias Score · history</div>
+						<svg viewBox="0 0 600 80" preserveAspectRatio="none" class="bias-svg">
+							<line x1="0" y1="40" x2="600" y2="40" class="zero-line" />
+							<polyline
+								points={biasPath}
+								fill="none"
+								stroke={bias && bias.score >= 0 ? 'var(--long)' : 'var(--short)'}
+								stroke-width="1.5"
+							/>
+						</svg>
+						<div class="bias-scale num"><span>+100</span><span>0</span><span>−100</span></div>
+					</section>
+				{/if}
 				{#if analogues && analogues.analogues.length > 0}
 					<section class="analogues-section">
 						<div class="section-label">Historical Analogues · {analogues.analogues.length} closest matches</div>
@@ -192,6 +232,18 @@
 				{/if}
 			</div>
 			<div class="news-col">
+				{#if bias}
+					<section class="factors-card">
+						<div class="section-label">Williams Factors</div>
+						<FactorWaterfall factors={bias.factors} score={bias.score} />
+						{#if bias.next_event}
+							<div class="event-note" class:imminent={eventImminent}>
+								{eventImminent ? '⚠ confidence reduced: ' : 'next: '}{bias.next_event.name}
+								{#if bias.next_event.days_until != null}in {bias.next_event.days_until}d{/if}
+							</div>
+						{/if}
+					</section>
+				{/if}
 				<NewsRail items={news} title="News · {symbol}" />
 			</div>
 		</div>
@@ -289,21 +341,6 @@
 		gap: var(--sp-3);
 		flex-wrap: wrap;
 	}
-	.ai-link {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		padding: 3px 10px;
-		border-radius: var(--r-sm);
-		font-size: var(--fs-11);
-		color: var(--zone-a2);
-		background: rgba(183,148,246,.08);
-		border: 1px solid rgba(183,148,246,.2);
-		transition: background .12s;
-	}
-	.ai-link:hover {
-		background: rgba(183,148,246,.16);
-	}
 	.seasonal-badge {
 		display: inline-flex;
 		align-items: center;
@@ -337,8 +374,7 @@
 	}
 
 	@media print {
-		.export-btn,
-		.ai-link {
+		.export-btn {
 			display: none;
 		}
 		.page {
@@ -436,7 +472,58 @@
 		min-height: 0;
 		min-width: 0;
 		display: flex;
+		flex-direction: column;
+		gap: var(--sp-3);
 		overflow: hidden;
+	}
+	.factors-card {
+		background: var(--bg-panel);
+		border: 1px solid var(--border-soft);
+		border-radius: var(--r-md);
+		padding: var(--sp-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--sp-3);
+		flex-shrink: 0;
+	}
+	.event-note {
+		font-size: var(--fs-12);
+		color: var(--ink-muted);
+	}
+	.event-note.imminent {
+		color: var(--pending);
+	}
+	.bias-stat {
+		min-width: 170px;
+	}
+	.bias-history {
+		background: var(--bg-panel);
+		border: 1px solid var(--border-soft);
+		border-radius: var(--r-md);
+		padding: var(--sp-3) var(--sp-4);
+		position: relative;
+	}
+	.bias-svg {
+		width: 100%;
+		height: 80px;
+		display: block;
+	}
+	.zero-line {
+		stroke: var(--border);
+		stroke-width: 1;
+		stroke-dasharray: 4 4;
+	}
+	.bias-scale {
+		position: absolute;
+		right: var(--sp-2);
+		top: var(--sp-6);
+		bottom: var(--sp-2);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		font-size: 9px;
+		color: var(--ink-faint);
+		pointer-events: none;
 	}
 	.news-col :global(.rail) {
 		flex: 1;
