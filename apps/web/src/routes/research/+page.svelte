@@ -50,6 +50,11 @@
 		return (ic >= 0 ? '+' : '') + ic.toFixed(3);
 	}
 
+	function fmtHit(factor: string): string {
+		const hr = pooled(factor, 'holdout', 8)?.hit_rate;
+		return hr != null ? (hr * 100).toFixed(1) + '%' : '—';
+	}
+
 	async function load() {
 		loading = true;
 		error = null;
@@ -150,8 +155,7 @@
 										</td>
 									{/each}
 								{/each}
-								{@const hr = pooled(f, 'holdout', 8)?.hit_rate}
-								<td class="num muted">{hr != null ? (hr * 100).toFixed(1) + '%' : '—'}</td>
+								<td class="num muted">{fmtHit(f)}</td>
 							</tr>
 						{/each}
 					</tbody>
