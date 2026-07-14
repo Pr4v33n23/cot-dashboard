@@ -14,8 +14,7 @@
 	const routes = [
 		{ href: '/', label: 'Today', short: 'TD' },
 		{ href: '/heatmap', label: 'Heatmap', short: 'HM' },
-		{ href: '/divergence', label: 'Divergence', short: 'DV' },
-		{ href: '/extremes', label: 'Extremes', short: 'EX' },
+		{ href: '/scanner', label: 'Scanner', short: 'SC' },
 		{ href: '/alerts', label: 'Alerts', short: '🔔' },
 		{ href: '/compare', label: 'Compare', short: '⊞' },
 		{ href: '/correlation', label: 'Correlation', short: '⊗' },
