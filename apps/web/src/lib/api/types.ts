@@ -299,3 +299,58 @@ export interface CorrelationResponse {
 	matrix: (number | null)[][];
 	as_of: string;
 }
+
+// ── Williams bias engine (COT_LENS_v2) ──────────────────────────────────────
+
+export interface FactorOut {
+	value: number;
+	weight: number;
+}
+
+export interface EventOut {
+	date: string;
+	name: string;
+	category: string;
+	impact: string;
+	days_until?: number | null;
+	markets?: string[];
+}
+
+export interface BiasRow {
+	symbol: string;
+	name: string;
+	sector: string;
+	market_type: string;
+	date: string;
+	score: number;
+	label: string;
+	confidence: number;
+	factors: Record<string, FactorOut>;
+	regime?: string | null;
+	next_event?: EventOut | null;
+}
+
+export interface BiasHistoryPoint {
+	date: string;
+	score: number;
+}
+
+export interface BiasDetail extends BiasRow {
+	history: BiasHistoryPoint[];
+}
+
+export interface EvidenceRow {
+	factor: string;
+	horizon_weeks: number;
+	market: string;
+	split: string;
+	ic?: number | null;
+	hit_rate?: number | null;
+	n: number;
+}
+
+export interface EvidenceResponse {
+	rows: EvidenceRow[];
+	weights: Record<string, number>;
+	generated_at?: string | null;
+}

@@ -23,6 +23,7 @@ import type {
 	StatusResponse,
 	TodayRow,
 	RetailSentimentResponse, RegimeResponse, SynthesisResponse, DigestResponse,
+	BiasRow, BiasDetail, EventOut, EvidenceResponse,
 } from './types';
 
 const BASE = '/api';
@@ -108,6 +109,17 @@ export const api = {
 	seasonality: (symbol: string) => get<SeasonalityResponse>(`/seasonality/${symbol}`),
 	correlation: (window?: number) =>
 		get<CorrelationResponse>(`/correlation${window ? `?window=${window}` : ''}`),
+	bias: () => get<BiasRow[]>('/bias'),
+	biasDetail: (symbol: string) => get<BiasDetail>(`/bias/${symbol}`),
+	calendar: (opts?: { from?: string; to?: string; symbol?: string }) => {
+		const qs = new URLSearchParams();
+		if (opts?.from) qs.set('from', opts.from);
+		if (opts?.to) qs.set('to', opts.to);
+		if (opts?.symbol) qs.set('symbol', opts.symbol);
+		const suffix = qs.toString() ? `?${qs}` : '';
+		return get<EventOut[]>(`/calendar${suffix}`);
+	},
+	evidence: () => get<EvidenceResponse>('/evidence'),
 };
 
 export { ApiError };
