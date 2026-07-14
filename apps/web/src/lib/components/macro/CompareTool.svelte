@@ -64,15 +64,13 @@
 	const cols = $derived(selected.length === 1 ? 1 : 2);
 </script>
 
-<svelte:head><title>Compare · COT_LENS</title></svelte:head>
-
 <svelte:window onclick={handleOutsideClick} />
 
-<div class="page">
+<div class="panel">
 	<header class="header">
 		<div>
 			<div class="eyebrow">analysis</div>
-			<h1 class="title">Compare</h1>
+			<h2 class="title">Compare</h2>
 			<div class="subtitle">Side-by-side chart comparison (up to 6 markets)</div>
 		</div>
 	</header>
@@ -140,16 +138,11 @@
 </div>
 
 <style>
-	.page {
-		padding: var(--sp-6);
+	.panel {
 		display: flex;
 		flex-direction: column;
 		gap: var(--sp-4);
-		height: 100%;
 		min-height: 0;
-		overflow-y: auto;
-		scrollbar-width: thin;
-		scrollbar-color: var(--border) transparent;
 	}
 	.eyebrow {
 		font-size: var(--fs-11);

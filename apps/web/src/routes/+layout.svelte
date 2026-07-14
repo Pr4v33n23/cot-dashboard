@@ -16,7 +16,7 @@
 		{ href: '/heatmap', label: 'Heatmap', short: 'HM' },
 		{ href: '/scanner', label: 'Scanner', short: 'SC' },
 		{ href: '/alerts', label: 'Alerts', short: '🔔' },
-		{ href: '/compare', label: 'Compare', short: '⊞' },
+		{ href: '/research', label: 'Research', short: 'RS' },
 		{ href: '/macro', label: 'Macro & Regime', short: 'MR' },
 		{ href: '/chat', label: 'Chat', short: '💬' },
 	];
