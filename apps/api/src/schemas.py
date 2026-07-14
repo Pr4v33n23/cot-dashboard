@@ -306,3 +306,58 @@ class CorrelationResponse(BaseModel):
     symbols: list[str]
     matrix: list[list[float | None]]
     as_of: date
+
+
+# ── Williams bias engine (COT_LENS_v2) ──────────────────────────────────────
+
+class FactorOut(BaseModel):
+    value: float
+    weight: float
+
+
+class EventOut(BaseModel):
+    date: date
+    name: str
+    category: str
+    impact: str
+    days_until: int | None = None
+    markets: list[str] = []
+
+
+class BiasRow(BaseModel):
+    symbol: str
+    name: str
+    sector: str
+    market_type: str
+    date: date
+    score: float
+    label: str
+    confidence: float
+    factors: dict[str, FactorOut]
+    regime: str | None = None
+    next_event: EventOut | None = None
+
+
+class BiasHistoryPoint(BaseModel):
+    date: date
+    score: float
+
+
+class BiasDetail(BiasRow):
+    history: list[BiasHistoryPoint]
+
+
+class EvidenceRow(BaseModel):
+    factor: str
+    horizon_weeks: int
+    market: str
+    split: str
+    ic: float | None = None
+    hit_rate: float | None = None
+    n: int
+
+
+class EvidenceResponse(BaseModel):
+    rows: list[EvidenceRow]
+    weights: dict[str, float]
+    generated_at: str | None = None

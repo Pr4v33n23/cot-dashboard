@@ -51,6 +51,8 @@ from .schemas import (
     AlertRule, AlertTrigger,
     SeasonalWeek, SeasonalityResponse,
     CorrelationResponse,
+    FactorOut, EventOut, BiasRow, BiasHistoryPoint, BiasDetail,
+    EvidenceRow, EvidenceResponse,
 )
 
 
@@ -770,3 +772,99 @@ def chat_endpoint(req: ChatRequest) -> ChatResponse:
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
     reply, cited, ctx_date = chat_answer(messages, b)
     return ChatResponse(reply=reply, cited_markets=cited, context_date=ctx_date)
+
+
+# ── Williams bias engine (COT_LENS_v2) ──────────────────────────────────────
+def _bias_row_from(row, contract) -> BiasRow:
+    from ingest import williams  # noqa: PLC0415
+
+    ev = row.get("next_event")
+    next_event = None
+    if isinstance(ev, dict):
+        next_event = EventOut(
+            date=pd.Timestamp(ev["date"]).date(), name=ev["name"],
+            category=ev["category"], impact=ev["impact"],
+            days_until=ev.get("days_until"),
+        )
+    return BiasRow(
+        symbol=row["symbol"], name=contract.name, sector=contract.sector,
+        market_type=getattr(contract, "market_type", "physical"),
+        date=pd.Timestamp(row["date"]).date(),
+        score=round(float(row["wb_score"]), 1),
+        label=str(row["wb_label"]),
+        confidence=round(float(row["wb_confidence"]), 2),
+        factors={
+            name: FactorOut(value=round(float(row[f"wb_f{i}"]), 3),
+                            weight=williams.WEIGHTS[name])
+            for i, name in enumerate(williams.FACTOR_NAMES, start=1)
+        },
+        regime=str(row.get("regime_label")) or None,
+        next_event=next_event,
+    )
+
+
+@app.get("/bias", response_model=list[BiasRow])
+def bias_endpoint() -> list[BiasRow]:
+    """All markets ranked by |Williams Bias Score| with factor breakdowns."""
+    b = _bundle()
+    if b.bias_df.empty:
+        return []
+    return [_bias_row_from(row, _contract(row["symbol"]))
+            for _, row in b.bias_df.iterrows()]
+
+
+@app.get("/bias/{symbol}", response_model=BiasDetail)
+def bias_detail_endpoint(symbol: str) -> BiasDetail:
+    """Factor breakdown + weekly score history for one market."""
+    b = _bundle()
+    contract = _contract(symbol)
+    match = b.bias_df[b.bias_df["symbol"] == symbol] if not b.bias_df.empty else pd.DataFrame()
+    if match.empty:
+        raise HTTPException(status_code=404, detail=f"No bias data for {symbol}")
+    base = _bias_row_from(match.iloc[0], contract)
+    df = b.annotated[symbol]
+    hist = df[["date", "wb_score"]].dropna().iloc[::5]
+    history = [BiasHistoryPoint(date=pd.Timestamp(d).date(), score=round(float(s), 1))
+               for d, s in hist.itertuples(index=False)]
+    return BiasDetail(**base.model_dump(), history=history)
+
+
+@app.get("/calendar", response_model=list[EventOut])
+def calendar_endpoint(
+    from_: date | None = Query(default=None, alias="from"),
+    to: date | None = Query(default=None),
+    symbol: str | None = Query(default=None),
+) -> list[EventOut]:
+    """Unified forward-looking macro-event calendar."""
+    b = _bundle()
+    if b.calendar.empty:
+        return []
+    start = pd.Timestamp(from_ or date.today())
+    end = pd.Timestamp(to) if to else start + pd.Timedelta(days=60)
+    cal = b.calendar[(b.calendar["date"] >= start) & (b.calendar["date"] <= end)]
+    if symbol:
+        cal = cal[cal["markets"].apply(lambda m: symbol in m)]
+    return [EventOut(date=pd.Timestamp(r["date"]).date(), name=str(r["name"]),
+                     category=str(r["category"]), impact=str(r["impact"]),
+                     markets=list(r["markets"]))
+            for _, r in cal.iterrows()]
+
+
+@app.get("/evidence", response_model=EvidenceResponse)
+def evidence_endpoint() -> EvidenceResponse:
+    """Validation-study results (factor ICs, hit rates) for the Research page."""
+    from ingest import williams  # noqa: PLC0415
+
+    path = CACHE_DIR / "evidence.parquet"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="validation study has not been run")
+    ev = pd.read_parquet(path)
+    ev = ev.astype(object).where(pd.notna(ev), None)
+    rows = [EvidenceRow(factor=r["factor"], horizon_weeks=int(r["horizon_weeks"]),
+                        market=r["market"], split=r["split"],
+                        ic=(None if r["ic"] is None else round(float(r["ic"]), 4)),
+                        hit_rate=(None if r["hit_rate"] is None else round(float(r["hit_rate"]), 4)),
+                        n=int(r["n"]))
+            for _, r in ev.iterrows()]
+    generated_at = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
+    return EvidenceResponse(rows=rows, weights=williams.WEIGHTS, generated_at=generated_at)
