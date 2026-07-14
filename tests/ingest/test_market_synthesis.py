@@ -35,10 +35,11 @@ def test_parse_malformed_returns_defaults():
     assert "summary" in result
     assert result["confluence_score"] == 0.0
 
-def test_synthesize_no_api_key_returns_default():
+def test_synthesize_no_api_key_uses_deterministic_fallback():
     with patch("ingest.market_synthesis.available", return_value=False):
         result = synthesize_market(SAMPLE_PAYLOAD)
-    assert result["confluence_score"] == 0.0
+    assert result["source"] == "deterministic"
+    assert 0 < result["confluence_score"] <= 1
     assert "summary" in result
 
 def test_synthesize_calls_chat():
