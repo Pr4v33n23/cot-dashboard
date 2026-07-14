@@ -15,16 +15,18 @@ import pandas as pd
 W26 = 130   # ~26 weeks of trading days
 W3Y = 756   # ~3 years of trading days
 
-# Provisional a-priori weights. The validation study
-# (research/validate_williams.py) replaces these with train-period
-# IC-derived values; see evidence.parquet.
+# Weights from research/validate_williams.py: pooled train-period (2010-2019)
+# Spearman ICs vs forward 8-week returns, floored at 0 and normalized.
+# Holdout (2020+) is graded untouched — see evidence.parquet and the Research
+# page. f5 (trend/regime) had no positive train IC, so it carries zero weight
+# in the score; it still drives the context gate below.
 WEIGHTS: dict[str, float] = {
-    "f1_commercial": 0.25,
-    "f2_smart_dumb": 0.20,
-    "f3_oi_quality": 0.15,
-    "f4_seasonality": 0.15,
-    "f5_trend_regime": 0.15,
-    "f6_momentum_divergence": 0.10,
+    "f1_commercial": 0.133,
+    "f2_smart_dumb": 0.316,
+    "f3_oi_quality": 0.300,
+    "f4_seasonality": 0.161,
+    "f5_trend_regime": 0.0,
+    "f6_momentum_divergence": 0.091,
 }
 
 FACTOR_NAMES = tuple(WEIGHTS)

@@ -23,6 +23,7 @@ dependencies = [
     "huggingface_hub>=0.23",
     "hmmlearn>=0.3",
     "scikit-learn>=1.4",
+    "scipy>=1.11",
     "lxml>=5.0",
 ]
 
@@ -36,7 +37,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["packages"]
+pythonpath = ["packages", "apps/api"]
 
 [tool.setuptools.packages.find]
 where = ["packages"]
