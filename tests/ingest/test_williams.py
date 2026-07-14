@@ -96,3 +96,102 @@ class TestF3OIQuality:
         df["net_commercials"] = np.linspace(0, 40_000, len(df))
         f3 = williams.factor_oi_quality(df)
         assert abs(f3.iloc[-1]) < 0.3
+
+
+class TestF4Seasonality:
+    def test_prior_years_only_no_lookahead(self):
+        # Two identical years of a strongly seasonal price; year-1 rows must
+        # have NaN/0 seasonal factor (no prior years), year-2 rows non-null.
+        df = _frame(n=520)
+        t = np.arange(520)
+        df["close"] = 100 + 10 * np.sin(2 * np.pi * t / 260)
+        f4 = williams.factor_seasonality(df)
+        first_year = f4.iloc[:260]
+        assert (first_year.fillna(0) == 0).all()
+        assert f4.iloc[300:500].abs().max() > 0
+
+
+class TestF5TrendRegime:
+    def test_uptrend_positive(self):
+        df = _frame()
+        df["close"] = np.linspace(100, 200, len(df))
+        df["sma_fast"] = df["close"] * 0.99
+        df["sma_slow"] = df["close"] * 0.97
+        f5 = williams.factor_trend_regime(df)
+        assert f5.iloc[-1] > 0.5
+
+    def test_downtrend_negative(self):
+        df = _frame()
+        df["close"] = np.linspace(200, 100, len(df))
+        df["sma_fast"] = df["close"] * 1.01
+        df["sma_slow"] = df["close"] * 1.03
+        f5 = williams.factor_trend_regime(df)
+        assert f5.iloc[-1] < -0.5
+
+
+class TestF6MomentumDivergence:
+    def test_fast_commercial_buildup_positive(self):
+        df = _frame()
+        ci = np.full(len(df), 50.0)
+        ci[-30:] = np.linspace(50, 95, 30)
+        df["cot_index_comm"] = ci
+        nc = np.zeros(len(df))
+        nc[-30:] = np.linspace(0, 30_000, 30)
+        df["net_commercials"] = nc
+        df["comm_spec_divergence"] = 4
+        f6 = williams.factor_momentum_divergence(df)
+        assert f6.iloc[-1] > 0.3
+
+
+class TestComposite:
+    def test_score_bounded_and_labeled(self):
+        df = _frame()
+        out = williams.annotate_williams(df)
+        assert "wb_score" in out and "wb_label" in out and "wb_confidence" in out
+        s = out["wb_score"].dropna()
+        assert s.between(-100, 100).all()
+        assert williams.score_label(75) == "strong bullish bias"
+        assert williams.score_label(-30) == "bearish bias"
+        assert williams.score_label(0) == "neutral"
+
+    def test_all_bullish_factors_give_high_score(self):
+        df = _frame()
+        df["net_commercials"] = np.linspace(-50_000, 50_000, len(df))
+        df["cot_index_comm"] = np.linspace(0, 100, len(df))
+        df["mm_long"] = np.linspace(60_000, 10_000, len(df))
+        df["open_interest"] = np.linspace(100_000, 160_000, len(df))
+        df["close"] = np.linspace(100, 200, len(df))
+        df["sma_fast"] = df["close"] * 0.99
+        df["sma_slow"] = df["close"] * 0.97
+        out = williams.annotate_williams(df)
+        assert out["wb_score"].iloc[-1] > 40
+
+    def test_confidence_degrades_on_short_history(self):
+        out = williams.annotate_williams(_frame(n=300))
+        assert out["wb_confidence"].iloc[-1] <= 0.7
+
+    def test_ranging_regime_amplifies_cot_factors(self):
+        df_r = _frame()
+        df_t = _frame()
+        for d in (df_r, df_t):
+            d["net_commercials"] = np.linspace(-50_000, 50_000, len(d))
+            d["cot_index_comm"] = np.linspace(0, 100, len(d))
+        df_r["regime_label"] = "ranging"
+        df_t["regime_label"] = "trending"
+        df_t["regime_proba"] = [[0.9, 0.05, 0.03, 0.02]] * len(df_t)
+        # trending regime fighting a bullish COT score (downtrend)
+        df_t["close"] = np.linspace(200, 100, len(df_t))
+        df_t["sma_fast"] = df_t["close"] * 1.01
+        df_t["sma_slow"] = df_t["close"] * 1.03
+        s_r = williams.annotate_williams(df_r)["wb_score"].iloc[-1]
+        s_t = williams.annotate_williams(df_t)["wb_score"].iloc[-1]
+        assert s_r > s_t
+
+
+class TestBiasSummary:
+    def test_one_row_per_symbol(self):
+        ann = {"AA": williams.annotate_williams(_frame(seed=1)),
+               "BB": williams.annotate_williams(_frame(seed=2))}
+        summary = williams.bias_summary(ann)
+        assert set(summary["symbol"]) == {"AA", "BB"}
+        assert {"wb_score", "wb_label", "wb_confidence"} <= set(summary.columns)
