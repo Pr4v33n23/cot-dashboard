@@ -261,3 +261,22 @@ def bias_summary(annotated: dict[str, pd.DataFrame]) -> pd.DataFrame:
         return df
     order = df["wb_score"].abs().sort_values(ascending=False).index
     return df.reindex(order).reset_index(drop=True)
+
+
+def apply_event_context(summary: pd.DataFrame, calendar: pd.DataFrame) -> pd.DataFrame:
+    """Attach next_event + apply the event-proximity confidence penalty."""
+    from ingest import events  # noqa: PLC0415 — local import avoids cycle at module load
+
+    if summary.empty:
+        return summary
+    out = summary.copy()
+    nxt, conf = [], []
+    for _, row in out.iterrows():
+        asof = pd.Timestamp(row["date"])
+        ev = events.next_event_for(calendar, row["symbol"], asof)
+        nxt.append(ev)
+        penalty = events.event_proximity_penalty(calendar, row["symbol"], asof)
+        conf.append(max(0.0, float(row["wb_confidence"]) - penalty))
+    out["next_event"] = nxt
+    out["wb_confidence"] = conf
+    return out

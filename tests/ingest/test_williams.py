@@ -188,6 +188,18 @@ class TestComposite:
         assert s_r > s_t
 
 
+class TestBundleIntegration:
+    def test_apply_events_to_summary(self):
+        from ingest import events
+        ann = {"GC": williams.annotate_williams(_frame(seed=3))}
+        cal = events.build_calendar()
+        summary = williams.bias_summary(ann)
+        out = williams.apply_event_context(summary, cal)
+        assert "next_event" in out.columns
+        row = out.iloc[0]
+        assert row["wb_confidence"] <= summary.iloc[0]["wb_confidence"]
+
+
 class TestBiasSummary:
     def test_one_row_per_symbol(self):
         ann = {"AA": williams.annotate_williams(_frame(seed=1)),

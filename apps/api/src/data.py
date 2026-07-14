@@ -20,6 +20,7 @@ if str(PACKAGES_DIR) not in sys.path:
 
 from ingest import cftc_cot, indicators, news, normalize, prices, zones  # noqa: E402
 from ingest import tff_cot, regime as regime_mod, retail_sentiment, market_synthesis, news_sentiment  # noqa: E402
+from ingest import events, williams  # noqa: E402
 from ingest.universe import UNIVERSE, sectors  # noqa: E402
 from ingest.zones import annotate_divergence  # noqa: E402
 
@@ -31,6 +32,8 @@ class Bundle:
     today_df: pd.DataFrame = field(default_factory=pd.DataFrame)
     retail_df: pd.DataFrame = field(default_factory=pd.DataFrame)
     synthesis: dict[str, dict] = field(default_factory=dict)
+    bias_df: pd.DataFrame = field(default_factory=pd.DataFrame)
+    calendar: pd.DataFrame = field(default_factory=pd.DataFrame)
     loaded_at: pd.Timestamp | None = None
 
 
@@ -61,6 +64,12 @@ def build_bundle(years: range = range(2010, 2027)) -> Bundle:
     annotated = zones.add_sector_zone(annotated, UNIVERSE)
     annotated = regime_mod.annotate_all_regimes(annotated, CACHE_DIR)
 
+    annotated = {sym: williams.annotate_williams(g) for sym, g in annotated.items()}
+    calendar = events.build_calendar()
+    bias_df = williams.apply_event_context(williams.bias_summary(annotated), calendar)
+    if not bias_df.empty:
+        bias_df.drop(columns=["next_event"]).to_parquet(CACHE_DIR / "bias.parquet", index=False)
+
     news_df = news.load_all_news(UNIVERSE, cache_dir=CACHE_DIR)
     news_df = news_sentiment.score_headlines(news_df)
 
@@ -75,6 +84,8 @@ def build_bundle(years: range = range(2010, 2027)) -> Bundle:
         today_df=today_df,
         retail_df=retail_df,
         synthesis=synthesis,
+        bias_df=bias_df,
+        calendar=calendar,
         loaded_at=pd.Timestamp.utcnow(),
     )
 
