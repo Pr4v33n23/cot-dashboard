@@ -17,9 +17,8 @@
 		{ href: '/scanner', label: 'Scanner', short: 'SC' },
 		{ href: '/alerts', label: 'Alerts', short: '🔔' },
 		{ href: '/compare', label: 'Compare', short: '⊞' },
-		{ href: '/correlation', label: 'Correlation', short: '⊗' },
+		{ href: '/macro', label: 'Macro & Regime', short: 'MR' },
 		{ href: '/chat', label: 'Chat', short: '💬' },
-		{ href: '/intelligence', label: 'Intelligence', short: 'AI' }
 	];
 
 	const sectorGroups = $derived.by(() => {

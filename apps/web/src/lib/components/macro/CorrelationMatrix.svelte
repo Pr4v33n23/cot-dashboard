@@ -40,13 +40,11 @@
 	}
 </script>
 
-<svelte:head><title>Correlation · COT_LENS</title></svelte:head>
-
-<div class="page">
+<div class="panel">
 	<header class="header">
 		<div>
 			<div class="eyebrow">analysis</div>
-			<h1 class="title">Correlation Matrix</h1>
+			<h2 class="title">Correlation Matrix</h2>
 			<div class="subtitle">Rolling {windowDays}-day price correlation across all markets</div>
 		</div>
 		<div class="controls">
@@ -138,16 +136,11 @@
 </div>
 
 <style>
-	.page {
-		padding: var(--sp-6);
+	.panel {
 		display: flex;
 		flex-direction: column;
 		gap: var(--sp-4);
-		height: 100%;
 		min-height: 0;
-		overflow: auto;
-		scrollbar-width: thin;
-		scrollbar-color: var(--border) transparent;
 	}
 	.eyebrow {
 		font-size: var(--fs-11);
